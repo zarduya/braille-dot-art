@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Braille dot art</title>
+<meta name="description" content="Turn any photo, word or shape into braille dot art. Tune the lines, pick colours, then download a PNG or copy it as text.">
+<meta property="og:title" content="Braille dot art">
+<meta property="og:description" content="Turn any photo into tiny-dot line art. Download as PNG or copy as text.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111114'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='11' cy='8' r='2.6'/%3E%3Ccircle cx='21' cy='8' r='2.6'/%3E%3Ccircle cx='11' cy='16' r='2.6'/%3E%3Ccircle cx='21' cy='24' r='2.6'/%3E%3Ccircle cx='11' cy='24' r='2.6'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Instrument+Serif&family=Noto+Sans+Symbols+2&family=Pacifico&family=Playfair+Display:wght@700&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0f);--ink:light-dark(#111114,#ececef);--dim:light-dark(#6b6b73,#9a9aa3);--line:light-dark(#e6e6ea,#26262b);--panel:light-dark(#f6f6f8,#151518);--acc:light-dark(#1d2bd8,#8d97ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:20px max(3vw,16px) 12px}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Instrument Serif",Georgia,serif;margin:0}
+header p{margin:0;color:var(--dim)}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:0 max(3vw,16px) 24px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#out-wrap{order:-1}}
+aside{background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:10px;padding:4px;gap:4px}
+.tabs button{border:0;background:none;color:var(--ink);font:600 15px "Instrument Sans",sans-serif;min-height:40px;border-radius:7px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+label span{display:flex;justify-content:space-between}
+label b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=text],select,textarea{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+textarea{resize:vertical;min-height:70px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "Instrument Sans",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer}
+.chips button:hover,.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#drop{border:1.5px dashed var(--dim);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;color:var(--dim);background:var(--bg)}
+#drop.over{border-color:var(--acc);color:var(--acc)}
+#drop strong{color:var(--ink)}
+
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.checks label{display:flex;align-items:center;gap:6px;color:var(--ink);min-height:32px}
+.checks input{width:18px;height:18px;accent-color:var(--acc)}
+[hidden]{display:none!important}
+#out-wrap{display:grid;grid-template-rows:auto auto;gap:10px;align-content:start}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bar small{color:var(--dim);font-size:14px}
+#stage{position:relative;height:min(78vh,860px);min-height:320px;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:hidden;background:var(--bg)}
+#stage.fit #out{position:absolute;left:50%;top:50%;transform-origin:center}
+@media(max-width:820px){#stage{height:68vh}}
+#out{margin:0;font-family:"Noto Sans Symbols 2","DejaVu Sans Mono","Segoe UI Symbol",monospace;line-height:1;white-space:pre;color:var(--ink);letter-spacing:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.colors{display:grid;gap:10px}
+.pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pick input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg);cursor:pointer}
+.sw{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+#stage{background-image:linear-gradient(45deg,#0001 25%,transparent 25% 75%,#0001 75%),linear-gradient(45deg,#0001 25%,transparent 25% 75%,#0001 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Braille dot art</h1>
+  <p>Turn any photo into tiny-dot lines you can paste anywhere.</p>
+</header>
+<main>
+  <aside>
+    <div class="tabs" role="group" aria-label="Source">
+      <button id="t-image" aria-pressed="true">Image</button>
+      <button id="t-text" aria-pressed="false">Text</button>
+      <button id="t-shape" aria-pressed="false">Shapes</button>
+    </div>
+
+    <div id="p-shape" hidden>
+      <div class="chips" id="shapes"></div>
+    </div>
+
+    <div id="p-image">
+      <div id="drop" tabindex="0" role="button" aria-label="Upload an image"><strong>Drop an image</strong><br>or click to choose · paste works too</div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+
+    <div id="p-text" hidden style="display:grid;gap:10px">
+      <label>Words<textarea id="words">hello
+moon</textarea></label>
+      <label>Lettering<select id="font">
+        <option value="700 200px 'Playfair Display'">Serif</option>
+        <option value="400 200px 'Archivo Black'">Bold sans</option>
+        <option value="400 200px Pacifico">Script</option>
+      </select></label>
+    </div>
+
+    <label><span>Width <b id="v-cols"></b></span><input type="range" id="cols" min="20" max="200" value="70"></label>
+    <label><span>Line detail <b id="v-det"></b></span><input type="range" id="det" min="0" max="100" value="55"></label>
+    <label><span>Smoothing <b id="v-blur"></b></span><input type="range" id="blur" min="0" max="4" value="1"></label>
+    <label><span>Shading <b id="v-thr"></b></span><input type="range" id="thr" min="1" max="254" value="128"></label>
+    <label><span>Contrast <b id="v-con"></b></span><input type="range" id="con" min="-100" max="100" value="20"></label>
+    <div class="row">
+      <label>Style<select id="mode">
+        <option value="sketch">Sketch</option>
+        <option value="edge">Lines only</option>
+        <option value="fill">Solid fill</option>
+        <option value="both">Fill + outline</option>
+      </select></label>
+      <label>Dither<select id="dither">
+        <option value="none">None</option>
+        <option value="fs">Floyd–Steinberg</option>
+        <option value="atk">Atkinson</option>
+        <option value="bayer">Ordered</option>
+        <option value="stip">Stipple</option>
+      </select></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="bg" checked> Remove plain background</label>
+      <label><input type="checkbox" id="inv"> Invert</label>
+      <label><input type="checkbox" id="blank" checked> Keep empty cells</label>
+    </div>
+    <div class="colors">
+      <label>Dot colour<span class="pick"><input type="color" id="dot" value="#1a1a1a" aria-label="Dot colour"><span id="dot-sw" class="pick"></span></span></label>
+      <label>Background<span class="pick"><input type="color" id="paper" value="#ffffff" aria-label="Background colour"><span id="paper-sw" class="pick"></span></span></label>
+      <div class="checks"><label><input type="checkbox" id="clear"> Transparent background</label></div>
+    </div>
+    <button class="btn" id="reset">Reset settings</button>
+  </aside>
+
+  <section id="out-wrap">
+    <div class="bar">
+      <small id="info"></small>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="zoom">Fit</button>
+        <button class="btn" id="copy">Copy text</button>
+        <button class="btn" id="copyimg">Copy image</button>
+        <button class="btn main" id="png">Download PNG</button>
+      </span>
+    </div>
+    <div id="stage"><pre id="out" aria-label="Braille art output"></pre></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<canvas id="cv" hidden></canvas>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const defaults={cols:80,det:55,blur:1,thr:128,con:10,mode:'sketch',dither:'atk',bg:true,inv:false,blank:true};
+const ctl=['cols','det','blur','thr','con','mode','dither','bg','inv','blank'];
+let last=null,src='image',shape='sparkle',img=null,fit=true;
+
+// ---------- shape presets drawn on canvas ----------
+const star=(c,cx,cy,pts,ro,ri,rot=0)=>{c.beginPath();for(let i=0;i<pts*2;i++){const r=i%2?ri:ro,a=rot+i*Math.PI/pts;c.lineTo(cx+r*Math.sin(a),cy-r*Math.cos(a))}c.closePath();c.fill()};
+const spike=(c,cx,cy,len,ang,w)=>{c.beginPath();c.moveTo(cx+Math.cos(ang+1.57)*w,cy+Math.sin(ang+1.57)*w);c.lineTo(cx+Math.cos(ang)*len,cy+Math.sin(ang)*len);c.lineTo(cx+Math.cos(ang-1.57)*w,cy+Math.sin(ang-1.57)*w);c.fill()};
+const shapes={
+  sparkle:{w:520,h:640,draw(c){const cx=200,cy=250;[[-2.2,260],[-.95,190],[0,330],[1.05,380],[2.35,110],[3.1,120]].forEach(([a,l])=>spike(c,cx,cy,l,a,48));c.beginPath();c.arc(cx,cy,70,0,7);c.fill()}},
+  starfield:{w:640,h:420,draw(c){[[120,150,70],[330,90,55],[520,160,60],[560,330,35],[80,340,40],[250,300,30],[430,290,25]].forEach(([x,y,r])=>star(c,x,y,4,r,r*.16))}},
+  moon:{w:500,h:500,draw(c){c.beginPath();c.arc(250,250,200,0,7);c.fill();c.globalCompositeOperation='destination-out';c.beginPath();c.arc(330,190,175,0,7);c.fill();c.globalCompositeOperation='source-over';star(c,400,380,4,45,7)}},
+  heart:{w:500,h:460,draw(c){c.beginPath();c.moveTo(250,430);c.bezierCurveTo(30,280,20,90,140,60);c.bezierCurveTo(200,45,240,90,250,130);c.bezierCurveTo(260,90,300,45,360,60);c.bezierCurveTo(480,90,470,280,250,430);c.fill()}},
+  flower:{w:500,h:640,draw(c){c.fillRect(244,260,12,380);for(let i=0;i<8;i++){c.save();c.translate(250,220);c.rotate(i*Math.PI/4);c.beginPath();c.ellipse(0,-95,48,95,0,0,7);c.fill();c.restore()}c.globalCompositeOperation='destination-out';c.beginPath();c.arc(250,220,40,0,7);c.fill();c.globalCompositeOperation='source-over';c.beginPath();c.arc(250,220,26,0,7);c.fill();c.save();c.translate(250,470);c.rotate(-.6);c.beginPath();c.ellipse(-60,0,70,22,0,0,7);c.fill();c.restore()}},
+  swirl:{w:520,h:520,draw(c){c.lineWidth=26;c.lineCap='round';c.beginPath();for(let t=0;t<6*Math.PI;t+=.05){const r=8+t*12;c.lineTo(260+r*Math.cos(t),260+r*Math.sin(t))}c.stroke()}}
+};
+// knock shapes out of what is already drawn
+const cut=(c,f)=>{c.globalCompositeOperation='destination-out';f();c.globalCompositeOperation='source-over'};
+const poly=(c,pts)=>{c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()};
+const seg=(c,w,...pts)=>{c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.stroke()};
+const ell=(c,x,y,rx,ry,rot=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,rot,0,7);c.fill()};
+Object.assign(shapes,{
+  sun:{w:520,h:520,draw(c){for(let i=0;i<12;i++)spike(c,260,260,240,i*Math.PI/6,20);ell(c,260,260,110,110);cut(c,()=>ell(c,260,260,92,92));ell(c,260,260,70,70)}},
+  cloud:{w:560,h:380,draw(c){ell(c,170,230,95,85);ell(c,290,170,125,115);ell(c,400,230,90,80);c.beginPath();c.roundRect(80,220,410,110,55);c.fill();cut(c,()=>seg(c,8,[140,290],[430,290]))}},
+  lightning:{w:480,h:620,draw(c){poly(c,[[300,20],[110,330],[235,330],[170,600],[390,250],[265,250],[350,20]])}},
+  butterfly:{w:560,h:480,draw(c){ell(c,170,180,120,85,-.55);ell(c,390,180,120,85,.55);ell(c,195,330,75,60,.6);ell(c,365,330,75,60,-.6);
+    cut(c,()=>{ell(c,150,170,30,22,-.55);ell(c,410,170,30,22,.55);ell(c,195,335,18,14);ell(c,365,335,18,14);seg(c,22,[280,90],[280,430])});
+    ell(c,280,260,13,135);seg(c,5,[275,130],[230,40]);seg(c,5,[285,130],[330,40])}},
+  leaf:{w:460,h:620,draw(c){c.beginPath();c.moveTo(230,30);c.bezierCurveTo(430,150,410,430,230,540);c.bezierCurveTo(50,430,30,150,230,30);c.fill();
+    cut(c,()=>{seg(c,7,[230,70],[230,520]);for(let y=140;y<480;y+=70){seg(c,5,[230,y+40],[330,y-10]);seg(c,5,[230,y+40],[130,y-10])}});seg(c,12,[230,520],[230,610])}},
+  pine:{w:420,h:620,draw(c){poly(c,[[210,20],[310,200],[110,200]]);poly(c,[[210,110],[350,330],[70,330]]);poly(c,[[210,220],[390,470],[30,470]]);c.fillRect(185,460,50,130)}},
+  mountains:{w:660,h:420,draw(c){ell(c,510,110,45,45);poly(c,[[20,400],[230,90],[440,400]]);poly(c,[[260,400],[450,170],[640,400]]);
+    cut(c,()=>{poly(c,[[230,105],[290,190],[255,175],[230,205],[205,175],[170,190]]);poly(c,[[450,185],[495,240],[465,230],[450,250],[430,230],[405,240]])})}},
+  waves:{w:620,h:440,draw(c){for(let k=0;k<5;k++){c.lineWidth=16-k*2;c.lineCap='round';c.beginPath();for(let x=30;x<=590;x+=5)c.lineTo(x,100+k*65+Math.sin(x/45+k*.8)*28);c.stroke()}}},
+  crown:{w:520,h:480,draw(c){poly(c,[[90,380],[70,140],[170,260],[260,90],[350,260],[450,140],[430,380]]);c.fillRect(90,395,340,45);
+    [[70,130],[260,78],[450,130]].forEach(([x,y])=>ell(c,x,y,20,20));cut(c,()=>{ell(c,260,320,26,26);ell(c,165,330,16,16);ell(c,355,330,16,16)})}},
+  gem:{w:520,h:500,draw(c){poly(c,[[150,90],[370,90],[460,200],[260,460],[60,200]]);
+    cut(c,()=>{seg(c,6,[60,200],[460,200]);seg(c,6,[150,90],[200,200],[260,460]);seg(c,6,[370,90],[320,200],[260,460]);seg(c,6,[200,200],[260,90],[320,200])})}},
+  cat:{w:520,h:500,draw(c){poly(c,[[110,250],[125,60],[240,170]]);poly(c,[[410,250],[395,60],[280,170]]);ell(c,260,300,170,150);
+    cut(c,()=>{ell(c,195,280,24,32);ell(c,325,280,24,32);poly(c,[[240,345],[280,345],[260,370]]);
+      [[-1,330],[-1,360],[1,330],[1,360]].forEach(([s,y])=>seg(c,5,[260+s*45,y],[260+s*150,y+(y-345)*1.4]))});ell(c,198,284,8,14);ell(c,328,284,8,14)}},
+  fish:{w:560,h:420,draw(c){ell(c,240,210,180,105);poly(c,[[390,210],[530,100],[500,210],[530,320]]);poly(c,[[200,110],[300,40],[310,120]]);
+    cut(c,()=>{ell(c,130,180,16,16);seg(c,6,[170,120],[150,210],[170,300]);for(let x=230;x<380;x+=45)seg(c,5,[x,150],[x+20,210],[x,270])})}},
+  music:{w:540,h:520,draw(c){ell(c,160,420,62,44,-.4);ell(c,385,380,62,44,-.4);c.fillRect(200,100,22,320);c.fillRect(425,60,22,320);poly(c,[[200,100],[447,60],[447,120],[200,160]])}},
+  snowflake:{w:520,h:520,draw(c){for(let i=0;i<6;i++){const a=i*Math.PI/3,P=t=>[260+Math.cos(a)*t,260+Math.sin(a)*t];
+    seg(c,18,P(0),P(220));[110,170].forEach(t=>{const[x,y]=P(t);[-1,1].forEach(s=>seg(c,12,[x,y],[x+Math.cos(a+s*.7)*60,y+Math.sin(a+s*.7)*60]))})}cut(c,()=>ell(c,260,260,22,22))}}
+});
+$('shapes').innerHTML=Object.keys(shapes).map(k=>`<button data-s="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+
+// ---------- source canvas ----------
+function source(){
+  const cv=document.createElement('canvas'),c=cv.getContext('2d');
+  const pic=src==='image'?img:null;
+  if(pic){cv.width=pic.naturalWidth||512;cv.height=pic.naturalHeight||512;c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(pic,0,0,cv.width,cv.height);return cv}
+  if(src==='text'){
+    const lines=($('words').value||' ').split('\n'),f=$('font').value;
+    c.font=f;const lh=240,w=Math.max(...lines.map(l=>c.measureText(l).width),10)+80;
+    cv.width=w;cv.height=lines.length*lh+60;c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+    c.font=f;c.fillStyle='#000';c.textBaseline='middle';c.textAlign='center';
+    lines.forEach((l,i)=>c.fillText(l,w/2,30+lh*i+lh/2));return cv}
+  const s=shapes[shape];cv.width=s.w;cv.height=s.h;c.fillStyle='#fff';c.fillRect(0,0,s.w,s.h);c.fillStyle='#000';c.strokeStyle='#000';s.draw(c);return cv;
+}
+
+// ---------- conversion ----------
+const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+// glyph width ÷ line height, so the picture keeps its true proportions
+function cell(){const p=document.createElement('pre');p.style.cssText='position:absolute;visibility:hidden;font-size:100px;margin:0';p.style.fontFamily=getComputedStyle($('out')).fontFamily;p.style.lineHeight='1';p.textContent='⣿'.repeat(20)+'\n⣿';document.body.appendChild(p);const r=p.scrollWidth/20/(p.scrollHeight/2);p.remove();return r>.2&&r<1.5?r:.55}
+const bits=[[0x01,0x08],[0x02,0x10],[0x04,0x20],[0x40,0x80]];
+
+// flood in from the border over pixels close to the border colour: those are background
+function dropBackground(d,W,H){
+  const N=W*H,seen=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0,R=0,G=0,B=0,n=0;
+  const border=[];for(let x=0;x<W;x++)border.push(x,(H-1)*W+x);for(let y=1;y<H-1;y++)border.push(y*W,y*W+W-1);
+  border.forEach(i=>{R+=d[i*4];G+=d[i*4+1];B+=d[i*4+2];n++});R/=n;G/=n;B/=n;
+  const dist=(i,r,gg,b)=>(d[i*4]-r)**2+(d[i*4+1]-gg)**2+(d[i*4+2]-b)**2;
+  const far=i=>dist(i,R,G,B)>90*90;
+  border.forEach(i=>{if(!seen[i]&&!far(i)){seen[i]=1;q[qt++]=i}});
+  if(qt<border.length*.4)return null; // no plain background around the edge: leave it
+  while(qh<qt){const i=q[qh++],x=i%W;
+    for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){
+      if(j<0||j>=N||seen[j]||far(j))continue;
+      if(dist(j,d[i*4],d[i*4+1],d[i*4+2])>22*22)continue;
+      seen[j]=1;q[qt++]=j}}
+  return seen;
+}
+// stretch the subject's own darkest to lightest tones over the full range, so any photo shades evenly
+function levels(g,bgm){const h=new Uint32Array(256);let n=0;
+  for(let i=0;i<g.length;i++)if(!bgm||!bgm[i]){h[Math.round(g[i])]++;n++}
+  if(n<16)return;let lo=0,hi=255,c=0;while(lo<255&&(c+=h[lo])<n*.02)lo++;c=0;while(hi>0&&(c+=h[hi])<n*.02)hi--;
+  if(hi-lo<16)return;for(let i=0;i<g.length;i++)g[i]=(g[i]-lo)*255/(hi-lo)}
+function blur(a,W,H,r){if(!r)return a;const s=Float32Array.from(a),t=new Float32Array(a.length);
+  for(let p=0;p<2;p++){
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=0,c=0;for(let k=-r;k<=r;k++){const X=x+k;if(X>=0&&X<W){m+=s[y*W+X];c++}}t[y*W+x]=m/c}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=0,c=0;for(let k=-r;k<=r;k++){const Y=y+k;if(Y>=0&&Y<H){m+=t[Y*W+x];c++}}s[y*W+x]=m/c}}
+  return s}
+// shading: dots for tones darker than the threshold, optionally dithered
+function tone(g,on,W,H,thr,dither){
+  const e=Float32Array.from(g);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,v=e[i];let hit;
+    if(dither==='bayer')hit=v<(bayer[(y%4)*4+x%4]+.5)/16*thr*2;
+    else if(dither==='stip')hit=Math.random()*thr*2>v;
+    else{hit=v<thr;
+      if(dither!=='none'){const err=v-(hit?0:255);
+        const add=(dx,dy,f)=>{const X=x+dx,Y=y+dy;if(X>=0&&X<W&&Y<H)e[Y*W+X]+=err*f};
+        if(dither==='fs'){add(1,0,7/16);add(-1,1,3/16);add(0,1,5/16);add(1,1,1/16)}
+        else{const f=1/8;add(1,0,f);add(2,0,f);add(-1,1,f);add(0,1,f);add(1,1,f);add(0,2,f)}}}
+    if(hit)on[i]=1}
+}
+// thin, connected lines: Sobel gradient, thinned to one dot, kept by strength with hysteresis
+function lines(b,on,W,H,det){
+  const N=W*H,mag=new Float32Array(N),dir=new Uint8Array(N),thin=new Float32Array(N);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,p=(dx,dy)=>b[i+dy*W+dx];
+    const gx=-p(-1,-1)-2*p(-1,0)-p(-1,1)+p(1,-1)+2*p(1,0)+p(1,1),gy=-p(-1,-1)-2*p(0,-1)-p(1,-1)+p(-1,1)+2*p(0,1)+p(1,1);
+    mag[i]=Math.hypot(gx,gy);const a=(Math.atan2(gy,gx)*180/Math.PI+180)%180;dir[i]=a<22.5||a>=157.5?0:a<67.5?1:a<112.5?2:3}
+  const nb=[[1,0],[1,1],[0,1],[-1,1]],vals=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,m=mag[i];if(m<8)continue;const[dx,dy]=nb[dir[i]];
+    if(m>=mag[i+dy*W+dx]&&m>=mag[i-dy*W-dx]){thin[i]=m;vals.push(m)}}
+  if(!vals.length)return;vals.sort((a,b)=>a-b);
+  const keep=.08+det/100*.8,hi=Math.max(24,vals[Math.min(vals.length-1,Math.floor((1-keep)*vals.length))]),lo=hi*.45;
+  const st=[];for(let i=0;i<N;i++)if(thin[i]>=hi){on[i]=1;st.push(i)}
+  while(st.length){const i=st.pop();for(const j of [i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1])if(j>=0&&j<N&&!on[j]&&thin[j]>=lo){on[j]=1;st.push(j)}}
+}
+function render(){
+  const o=read(),s=source();
+  const W=o.cols*2,rows=Math.max(1,Math.round(o.cols*cell()*s.height/s.width)),H=rows*4;
+  const cv=$('cv');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.imageSmoothingQuality='high';c.drawImage(s,0,0,W,H);
+  const d=c.getImageData(0,0,W,H).data,N=W*H,g=new Float32Array(N);
+  const k=(259*(o.con*2.55+255))/(255*(259-o.con*2.55));
+  for(let i=0;i<N;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const bgm=o.bg?dropBackground(d,W,H):null;
+  levels(g,bgm);
+  for(let i=0;i<N;i++){let v=k*(g[i]-128)+128;if(o.inv)v=255-v;g[i]=bgm&&bgm[i]?255:Math.max(0,Math.min(255,v))}
+  const on=new Uint8Array(N);
+  if(o.mode!=='edge')tone(g,on,W,H,o.mode==='sketch'?o.thr*.4:o.thr,o.dither);
+  if(o.mode!=='fill')lines(blur(g,W,H,o.blur),on,W,H,o.det);
+  last={on,W,H,r:cell()};
+  let out='';
+  for(let r=0;r<rows;r++){let line='';
+    for(let cc=0;cc<o.cols;cc++){let b=0;
+      for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++)if(on[(r*4+dy)*W+cc*2+dx])b|=bits[dy][dx];
+      line+=String.fromCharCode(b||!o.blank?0x2800+b:0x2800)}
+    out+=(o.blank?line:line.replace(/⠀+$/,''))+'\n'}
+  if(!o.blank)out=out.replace(/⠀/g,' ');
+  $('out').textContent=out.replace(/\n$/,'');
+  $('info').textContent=(src==='image'&&!img?'Sample shown · add your own image · ':'')+`${o.cols} × ${rows} characters`;
+  size();save();
+}
+
+// Fit: the picture is scaled to the box, so more width means finer dots, never a bigger box
+function size(){
+  const pre=$('out'),st=$('stage');st.classList.toggle('fit',fit);
+  if(!fit){pre.style.fontSize='14px';pre.style.transform='';st.style.overflow='auto';return}
+  st.style.overflow='hidden';pre.style.fontSize='16px';
+  const k=Math.min((st.clientWidth-32)/(pre.offsetWidth||1),(st.clientHeight-32)/(pre.offsetHeight||1));
+  pre.style.transform=`translate(-50%,-50%) scale(${k})`;
+}
+
+// ---------- state ----------
+function read(){const o={};ctl.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value});
+  $('v-cols').textContent=o.cols;$('v-thr').textContent=o.thr;$('v-det').textContent=o.det;$('v-blur').textContent=o.blur;$('v-con').textContent=o.con;return o}
+function save(){try{localStorage.setItem('braille-art-2',JSON.stringify({...read(),src,shape,words:$('words').value,font:$('font').value,dot:$('dot').value,paper:$('paper').value,clear:$('clear').checked}))}catch(e){}}
+function apply(o){ctl.forEach(k=>{if(o[k]===undefined)return;const e=$(k);if(e.type==='checkbox')e.checked=o[k];else e.value=o[k]})}
+function tab(t){src=t;['shape','image','text'].forEach(n=>{$('t-'+n).setAttribute('aria-pressed',n===t);$('p-'+n).hidden=n!==t});
+  document.querySelectorAll('#shapes button').forEach(b=>b.style.borderColor=b.dataset.s===shape?'var(--ink)':'');
+  render()}
+
+function load(file){if(!file||!file.type.startsWith('image/'))return;const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{img=im;tab('image')};im.src=u}
+
+// ---------- events ----------
+ctl.forEach(k=>$(k).addEventListener('input',render));
+['t-shape','t-image','t-text'].forEach(id=>$(id).addEventListener('click',()=>tab(id.slice(2))));
+$('shapes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shape=b.dataset.s;tab('shape')});
+let tm;$('words').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,150)});
+$('font').addEventListener('change',()=>document.fonts.load($('font').value).then(render));
+$('drop').addEventListener('click',()=>$('file').click());
+$('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+document.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)load(f)});
+$('reset').addEventListener('click',()=>{apply(defaults);render()});
+$('zoom').addEventListener('click',()=>{fit=!fit;$('zoom').textContent=fit?'Fit':'Actual size';size()});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').textContent);toast('Copied to clipboard')}
+  catch(e){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected — press Ctrl+C')}});
+const ro=new ResizeObserver(()=>size());ro.observe($('stage'));
+
+
+
+// ---------- colours ----------
+const dotSw=['#1a1a1a','#ffffff','#e0457b','#d4a017','#3a86ff','#2ec4b6','#7b5cff','#e63946'];
+const paperSw=['#ffffff','#111114','#f5efe6','#0f1b3d','#fde2e4','#dfe7d8'];
+const swatches=(id,list,target)=>{$(id).innerHTML=list.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  $(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();$(target).value=b.dataset.c;if(target==='paper')$('clear').checked=false;paint()})};
+swatches('dot-sw',dotSw,'dot');swatches('paper-sw',paperSw,'paper');
+function paint(){const st=$('stage');$('out').style.color=$('dot').value;st.style.backgroundColor=$('clear').checked?'transparent':$('paper').value;
+  st.style.backgroundImage=$('clear').checked?'':'none';
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===$(b.parentElement.id==='dot-sw'?'dot':'paper').value));save()}
+['dot','paper','clear'].forEach(k=>$(k).addEventListener('input',paint));
+
+// ---------- PNG: each dot drawn as a real round dot ----------
+function png(){
+  if(!last)return null;const{on,W,H,r}=last;
+  const sp=Math.max(4,Math.min(16,2400/W)),sx=sp*2*r,sy=sp,pad=sp*3,rad=Math.min(sx,sy)*.38;
+  const cv=document.createElement('canvas');cv.width=Math.round(W*sx+pad*2);cv.height=Math.round(H*sy+pad*2);const c=cv.getContext('2d');
+  if(!$('clear').checked){c.fillStyle=$('paper').value;c.fillRect(0,0,cv.width,cv.height)}
+  c.fillStyle=$('dot').value;c.beginPath();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(on[y*W+x]){const X=pad+(x+.5)*sx,Y=pad+(y+.5)*sy;c.moveTo(X+rad,Y);c.arc(X,Y,rad,0,7)}
+  c.fill();return new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+const fname=()=>'dot-art-'+(src==='image'&&img?'photo':src==='text'?($('words').value.trim().split(/\s+/)[0]||'text').replace(/[^\w-]/g,'').slice(0,20)||'text':shape)+'.png';
+$('png').addEventListener('click',async()=>{const b=await png();if(!b)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PNG downloaded')});
+$('copyimg').addEventListener('click',async()=>{try{const b=png();if(!b)return;await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Image copied, paste it anywhere')}
+  catch(e){toast('This browser cannot copy images, use Download PNG')}});
+
+// ---------- boot ----------
+let saved={};try{saved=JSON.parse(localStorage.getItem('braille-art-2')||'{}')}catch(e){}
+apply({...defaults,...saved});if(saved.dot)$('dot').value=saved.dot;if(saved.paper)$('paper').value=saved.paper;$('clear').checked=!!saved.clear;if(saved.words)$('words').value=saved.words;if(saved.font)$('font').value=saved.font;if(saved.shape&&shapes[saved.shape])shape=saved.shape;
+read();tab(saved.src==='text'||saved.src==='shape'?saved.src:'image');
+
+paint();
+document.fonts.ready.then(()=>Promise.all([document.fonts.load($('font').value),document.fonts.load('16px "Noto Sans Symbols 2"','⣿')])).then(()=>render());
+}
+</script>
+</body>
+</html>
